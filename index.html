@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101214">
 <title>Futsal tactics board</title>
-<meta name="claude:search" content="An animated futsal tactics board for a 7-a-side team. Watch preset transition plays move frame by frame, drag players and the ball to build your own moves, draw on the court, and see how far each player runs. Players carry squad names, and a three-player bench lets you swap substitutes in. Looks like a blue indoor court with an orange surround and numbered player discs, like a coach's magnetic tactics whiteboard.">
+<meta name="claude:search" content="An animated futsal tactics board for a 7-a-side team. Watch preset transition plays move frame by frame, drag players and the ball to build your own moves, draw on the court, and see how far each player runs. Players carry squad names, and a three-player bench lets you swap substitutes in. Looks like an emerald indoor court with a deep green surround and numbered player discs, like a coach's magnetic tactics whiteboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -12,10 +13,10 @@
 /* VOICE everyday, a coach's working tool
    IDEA the magnetic tactics board on a futsal changing-room wall
    PICTURE the blue court with numbered discs gliding between frames, runs drawn behind them
-   COLOUR night navy ground, court blue, orange surround and accent, red pacers, yellow keeper
+   COLOUR graphite ground, emerald court with deep green surround, coral accent, blue pacers, yellow keeper
    TYPE Barlow Condensed for titles and numbers + Barlow for text
    LAYOUT laptop: court left, controls right; phone: title, court, transport, controls */
-:root{color-scheme:dark;--bg:#0b1530;--panel:#13234a;--line:#283d72;--ink:#eef3ff;--mut:#aebbe0;--acc:#ff7a1a;--field:#0e1b3d}
+:root{color-scheme:dark;--bg:#101214;--panel:#181b21;--line:#2b313b;--ink:#f2f4f7;--mut:#a7b0bf;--acc:#ff5d4f;--field:#0c0e11;--court:#0b4f45}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -40,25 +41,27 @@ h1{font-size:clamp(34px,5vw,48px)}
 <style>
 .board{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){.board{grid-template-columns:minmax(0,1fr) 360px;align-items:start}}
-.courtbox{background:#c4561f;border-radius:16px;display:flex;justify-content:center;overflow:hidden}
+.courtbox{background:var(--court);border-radius:16px;display:flex;justify-content:center;overflow:hidden}
 #court{display:block;width:min(100%,calc(76vh * 116 / 180));height:auto;aspect-ratio:116/180;touch-action:auto}
 #court text{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;pointer-events:none;user-select:none}
 .edit #court [data-id]{cursor:grab}
 .pen #court{cursor:crosshair}
 .cap{min-height:3.2em;font-size:18px;font-weight:500;margin:14px 0 10px}
 .transport{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#1a2d5e;cursor:pointer}
-button:hover{background:#233b7c}
+button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#20242c;cursor:pointer}
+button:hover{background:#2a2f39}
 button:disabled{opacity:.45;cursor:default}
-.pri{background:var(--acc);border-color:var(--acc);color:#1d0c00;font-weight:600}
-.pri:hover{background:#ff8f3f}
+.pri{background:var(--acc);border-color:var(--acc);color:#2b0703;font-weight:600}
+.pri:hover{background:#ff7a6e}
 #bPrev,#bNext,#bBack{width:44px;padding:0;font-size:22px;line-height:1}
 #bPlay{min-width:96px}
 .dots{display:flex;gap:6px;flex-wrap:wrap;flex:1 1 160px}
 .dots button{min-height:36px;width:36px;padding:0;border-radius:50%;font-size:14px}
-.dots .on{background:var(--acc);border-color:var(--acc);color:#1d0c00;font-weight:600}
+.dots .on{background:var(--acc);border-color:var(--acc);color:#2b0703;font-weight:600}
 .spd{display:flex;gap:8px;align-items:center;color:var(--mut);font-size:14px}
 .spd select{width:auto}
+@media(max-width:600px){#court{width:min(100%,calc(56vh * 116 / 180))}.cap{min-height:2.6em;font-size:16px;margin:10px 0 6px}.transport{position:sticky;bottom:0;z-index:3;background:var(--bg);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}.dots button{width:32px;min-height:32px}}
+.watch #edp{display:none}
 </style>
 <main class="band board" id="app">
   <section>
@@ -66,9 +69,9 @@ button:disabled{opacity:.45;cursor:default}
       <svg id="court" viewBox="-8 -10 116 180" role="img" aria-label="Futsal court with players">
         <defs>
           <marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0 0L6 3L0 6z" fill="#fff" fill-opacity=".9"/></marker>
-          <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b68cf"/><stop offset="1" stop-color="#1a48a3"/></linearGradient>
+          <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1aa58c"/><stop offset="1" stop-color="#0e7766"/></linearGradient>
         </defs>
-        <rect x="-8" y="-10" width="116" height="180" fill="#c4561f"/>
+        <rect x="-8" y="-10" width="116" height="180" fill="#0b4f45"/>
         <rect x="0" y="0" width="100" height="160" fill="url(#sheen)"/>
         <g fill="none" stroke="#fff" stroke-opacity=".9" stroke-width=".55">
           <rect x="0" y="0" width="100" height="160"/>
@@ -111,7 +114,7 @@ button:disabled{opacity:.45;cursor:default}
   textarea{resize:vertical}
   .row select,.row input{flex:1 1 150px;width:auto}
   .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
-  .seg [aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1d0c00;font-weight:600}
+  .seg [aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#2b0703;font-weight:600}
   .forms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .hint{color:var(--mut);font-size:14px;margin:10px 0 0}
   .chk{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:6px}
@@ -124,7 +127,7 @@ button:disabled{opacity:.45;cursor:default}
   .m .bar{height:10px;border-radius:5px;background:var(--field);overflow:hidden}
   .m .bar i{display:block;height:100%;border-radius:5px}
   .m b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;min-width:3.4em}
-  .m.you span,.m.you b{color:#ffb47f}
+  .m.you span,.m.you b{color:#ffa79f}
   .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut);margin-top:10px}
   .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
   </style>
@@ -136,7 +139,7 @@ button:disabled{opacity:.45;cursor:default}
         <button data-m="watch">Watch</button><button data-m="edit">Edit</button><button data-m="pen">Draw</button>
       </div>
       <p id="hint" class="hint"></p>
-      <div class="legend"><span><i style="background:#ffd23f"></i>Keeper</span><span><i style="background:#e9f0ff"></i>Backs</span><span><i style="background:#ff7a1a"></i>You</span><span><i style="background:#e8364b"></i>Pacers</span><span><i style="background:#0b1530;border:1px solid #9fb2e0"></i>Opponents</span></div>
+      <div class="legend"><span><i style="background:#ffd23f"></i>Keeper</span><span><i style="background:#f2f4f7"></i>Backs</span><span><i style="background:#ff5d4f"></i>You</span><span><i style="background:#3d8bff"></i>Pacers</span><span><i style="background:#1b1e24;border:1px solid #c3cad6"></i>Opponents</span></div>
     </div>
 
     <div class="panel" id="squad">
@@ -148,7 +151,7 @@ button:disabled{opacity:.45;cursor:default}
       <p id="subStat" class="hint">Type a bench player's name, then pick who he comes on for.</p>
     </div>
 
-    <fieldset class="panel">
+    <fieldset class="panel" id="edp">
       <h2>Edit this frame</h2>
       <span class="lab">Snap our team into a shape</span>
       <div class="forms">
@@ -180,7 +183,7 @@ button:disabled{opacity:.45;cursor:default}
 {
 const $=s=>document.querySelector(s);
 const svg=$('#court'),lD=$('#lDraw'),lT=$('#lTrail'),lP=$('#lPl'),app=$('#app');
-const ROLE={1:['Keeper','#ffd23f','#2a2100'],2:['Left back','#e9f0ff','#0b1530'],4:['Centre back','#e9f0ff','#0b1530'],3:['Right back','#e9f0ff','#0b1530'],10:['You','#ff7a1a','#1d0c00'],7:['Pacer','#e8364b','#fff'],9:['Pacer','#e8364b','#fff']};
+const ROLE={1:['Keeper','#ffd23f','#2a2100'],2:['Left back','#f2f4f7','#101214'],4:['Centre back','#f2f4f7','#101214'],3:['Right back','#f2f4f7','#101214'],10:['You','#ff5d4f','#2b0703'],7:['Pacer','#3d8bff','#fff'],9:['Pacer','#3d8bff','#fff']};
 const US=['1','2','4','3','10','7','9'],OPP=['a1','a2','a3','a4','a5','a6','a7'];
 const FORM={
  base:{1:[50,152],2:[22,128],4:[50,132],3:[78,128],10:[50,100],7:[28,74],9:[72,74]},
@@ -263,7 +266,7 @@ function load(key){
 function lineSet(A,B){
   let h='';
   ids().forEach(id=>{const a=A.p[id],b=B.p[id];if(!a||!b||dist(a,b)<1.5)return;
-    const col=id[0]==='a'?'#9fb2e0':ROLE[id][1];
+    const col=id[0]==='a'?'#c3cad6':ROLE[id][1];
     const k=Math.max(0,1-5/dist(a,b)),ex=a[0]+(b[0]-a[0])*k,ey=a[1]+(b[1]-a[1])*k;
     h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-opacity=".75" stroke-width=".7" stroke-dasharray="1.6 1.2" marker-end="url(#ah)"/>`});
   const ba=ballAt(A),bb=ballAt(B);
@@ -281,10 +284,10 @@ function paint(k=1){
   lD.innerHTML=(F.d||[]).map(pts=>`<polyline points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>`).join('');
   let h='';
   ids().forEach(id=>{const p=P[id];if(!p)return;
-    if(id[0]==='a'){h+=`<g data-id="${id}" transform="translate(${p[0]} ${p[1]})"><ellipse cx=".6" cy="3" rx="3.3" ry="1.1" fill="#000" opacity=".25"/><circle r="3.6" fill="#0b1530" stroke="#9fb2e0" stroke-width=".5"/><circle r="1.1" fill="#9fb2e0" opacity=".7"/></g>`;return}
+    if(id[0]==='a'){h+=`<g data-id="${id}" transform="translate(${p[0]} ${p[1]})"><ellipse cx=".6" cy="3" rx="3.3" ry="1.1" fill="#000" opacity=".25"/><circle r="3.6" fill="#1b1e24" stroke="#c3cad6" stroke-width=".55"/><circle r="1.1" fill="#c3cad6" opacity=".8"/></g>`;return}
     const [,c,t]=ROLE[id],you=id==='10';
-    h+=`<g data-id="${id}" transform="translate(${p[0]} ${p[1]})"><ellipse cx=".7" cy="3.6" rx="3.9" ry="1.3" fill="#000" opacity=".3"/>${you?'<circle r="5.6" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".5"/>':''}<circle r="4.2" fill="${c}" stroke="rgba(0,0,0,.35)" stroke-width=".4"/><path d="M-3 -1.8A3.6 3.6 0 0 1 1.4 -3.3" stroke="#fff" stroke-opacity=".55" stroke-width=".6" fill="none" stroke-linecap="round"/><text y="1.55" text-anchor="middle" font-size="${you?4:4.6}" fill="${t}">${id}</text><text y="8.6" text-anchor="middle" font-size="3.4" fill="#fff" stroke="#0b1530" stroke-width="1.1" paint-order="stroke" stroke-linejoin="round">${esc(NM(id))}</text></g>`});
-  h+=`<g data-id="ball" transform="translate(${B[0]} ${B[1]})"><circle r="1.8" fill="#fff" stroke="#0b1530" stroke-width=".35"/><circle r=".65" fill="#0b1530"/></g>`;
+    h+=`<g data-id="${id}" transform="translate(${p[0]} ${p[1]})"><ellipse cx=".7" cy="3.6" rx="3.9" ry="1.3" fill="#000" opacity=".3"/>${you?'<circle r="5.6" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".5"/>':''}<circle r="4.2" fill="${c}" stroke="rgba(0,0,0,.35)" stroke-width=".4"/><path d="M-3 -1.8A3.6 3.6 0 0 1 1.4 -3.3" stroke="#fff" stroke-opacity=".55" stroke-width=".6" fill="none" stroke-linecap="round"/><text y="1.55" text-anchor="middle" font-size="${you?4:4.6}" fill="${t}">${id}</text><text y="8.6" text-anchor="middle" font-size="3.4" fill="#fff" stroke="#06342d" stroke-width="1.2" paint-order="stroke" stroke-linejoin="round">${esc(NM(id))}</text></g>`.replace('y="8.6"',p[1]>146?'y="-6.4"':'y="8.6"')});
+  h+=`<g data-id="ball" transform="translate(${B[0]} ${B[1]})"><circle r="2" fill="#fff" stroke="#101214" stroke-width=".35"/><circle r=".7" fill="#101214"/></g>`;
   lP.innerHTML=h;
 }
 
@@ -318,7 +321,7 @@ function ui(){
   $('#bPrev').disabled=fi===0;$('#bBack').disabled=fi===0;$('#bNext').disabled=fi>=last();
   $('#dots').innerHTML=cur.frames.map((_,i)=>`<button data-i="${i}" class="${i===fi?'on':''}" aria-label="Frame ${i+1}">${i+1}</button>`).join('');
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
-  app.classList.toggle('edit',mode==='edit');app.classList.toggle('pen',mode==='pen');
+  app.classList.toggle('edit',mode==='edit');app.classList.toggle('watch',mode==='watch');app.classList.toggle('pen',mode==='pen');
   svg.style.touchAction=mode==='watch'?'auto':'none';
   $('#hint').textContent=HINT[mode];
   if(document.activeElement!==$('#capEdit'))$('#capEdit').value=F.c||'';
@@ -365,7 +368,10 @@ $('#bNext').onclick=()=>{stop();go(fi+1)};
 $('#bPrev').onclick=()=>{stop();go(fi-1)};
 $('#bBack').onclick=()=>{stop();go(0)};
 $('#dots').onclick=e=>{const b=e.target.closest('[data-i]');if(b){stop();go(+b.dataset.i)}};
-$('#play').onchange=e=>{if(e.target.value!=='new')load(e.target.value)};
+let pend=null;
+$('#play').onchange=e=>{const v=e.target.value;if(v==='new')return;
+  if(dirtyFlag&&pend!==v){pend=v;e.target.value=cur.key;$('#stat').textContent='This play has unsaved changes. Press Save to keep them, or pick the other play again to discard them.';if(mode==='watch'){mode='edit';ui()}return}
+  pend=null;load(v)};
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;stop();paint();ui()});
 document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{stop();snap();const F=cur.frames[fi];Object.entries(FORM[b.dataset.f]).forEach(([id,p])=>F.p[id]=[...p]);if(mode==='watch')mode='edit';paint();dirty()});
 $('#bAdd').onclick=()=>{stop();snap();const c=clone(cur.frames[fi]);c.c='';c.d=[];cur.frames.splice(fi+1,0,c);fi++;if(mode==='watch')mode='edit';paint();dirty();$('#capEdit').focus()};
