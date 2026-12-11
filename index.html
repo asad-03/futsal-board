@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Futsal tactics board</title>
+<meta name="claude:search" content="An animated futsal tactics board for a 7-a-side team. Watch preset transition plays move frame by frame, drag players and the ball to build your own moves, draw on the court, and see how far each player runs. Players carry squad names, and a three-player bench lets you swap substitutes in. Looks like a blue indoor court with an orange surround and numbered player discs, like a coach's magnetic tactics whiteboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, a coach's working tool
+   IDEA the magnetic tactics board on a futsal changing-room wall
+   PICTURE the blue court with numbered discs gliding between frames, runs drawn behind them
+   COLOUR night navy ground, court blue, orange surround and accent, red pacers, yellow keeper
+   TYPE Barlow Condensed for titles and numbers + Barlow for text
+   LAYOUT laptop: court left, controls right; phone: title, court, transport, controls */
+:root{color-scheme:dark;--bg:#0b1530;--panel:#13234a;--line:#283d72;--ink:#eef3ff;--mut:#aebbe0;--acc:#ff7a1a;--field:#0e1b3d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0;font-weight:700}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.band{padding:clamp(16px,3vw,32px) max(4vw,16px)}
+.top{padding-bottom:4px}
+h1{font-size:clamp(34px,5vw,48px)}
+.sub{color:var(--mut);max-width:64ch;margin:.4em 0 0}
+</style>
+<header class="band top">
+  <h1>Futsal tactics board</h1>
+  <p class="sub">Watch a play, then switch to Edit to drag players and the ball and build your own moves. It's set up for your 3-1-2: three slow backs, you on the ball, and two pacers.</p>
+</header>
+
+<style>
+.board{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.board{grid-template-columns:minmax(0,1fr) 360px;align-items:start}}
+.courtbox{background:#c4561f;border-radius:16px;display:flex;justify-content:center;overflow:hidden}
+#court{display:block;width:min(100%,calc(76vh * 116 / 180));height:auto;aspect-ratio:116/180;touch-action:auto}
+#court text{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;pointer-events:none;user-select:none}
+.edit #court [data-id]{cursor:grab}
+.pen #court{cursor:crosshair}
+.cap{min-height:3.2em;font-size:18px;font-weight:500;margin:14px 0 10px}
+.transport{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#1a2d5e;cursor:pointer}
+button:hover{background:#233b7c}
+button:disabled{opacity:.45;cursor:default}
+.pri{background:var(--acc);border-color:var(--acc);color:#1d0c00;font-weight:600}
+.pri:hover{background:#ff8f3f}
+#bPrev,#bNext,#bBack{width:44px;padding:0;font-size:22px;line-height:1}
+#bPlay{min-width:96px}
+.dots{display:flex;gap:6px;flex-wrap:wrap;flex:1 1 160px}
+.dots button{min-height:36px;width:36px;padding:0;border-radius:50%;font-size:14px}
+.dots .on{background:var(--acc);border-color:var(--acc);color:#1d0c00;font-weight:600}
+.spd{display:flex;gap:8px;align-items:center;color:var(--mut);font-size:14px}
+.spd select{width:auto}
+</style>
+<main class="band board" id="app">
+  <section>
+    <div class="courtbox">
+      <svg id="court" viewBox="-8 -10 116 180" role="img" aria-label="Futsal court with players">
+        <defs>
+          <marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0 0L6 3L0 6z" fill="#fff" fill-opacity=".9"/></marker>
+          <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b68cf"/><stop offset="1" stop-color="#1a48a3"/></linearGradient>
+        </defs>
+        <rect x="-8" y="-10" width="116" height="180" fill="#c4561f"/>
+        <rect x="0" y="0" width="100" height="160" fill="url(#sheen)"/>
+        <g fill="none" stroke="#fff" stroke-opacity=".9" stroke-width=".55">
+          <rect x="0" y="0" width="100" height="160"/>
+          <line x1="0" y1="80" x2="100" y2="80"/>
+          <circle cx="50" cy="80" r="12"/>
+          <path d="M24 0A18 18 0 0 0 42 18L58 18A18 18 0 0 0 76 0"/>
+          <path d="M24 160A18 18 0 0 1 42 142L58 142A18 18 0 0 1 76 160"/>
+          <rect x="42" y="-3.2" width="16" height="3.2"/>
+          <rect x="42" y="160" width="16" height="3.2"/>
+        </g>
+        <g fill="#fff"><circle cx="50" cy="80" r=".8"/><circle cx="50" cy="12" r=".7"/><circle cx="50" cy="148" r=".7"/></g>
+        <text x="62" y="-4.4" font-size="3.4" fill="#fff" fill-opacity=".8">Their goal</text>
+        <text x="62" y="167.4" font-size="3.4" fill="#fff" fill-opacity=".8">Our goal</text>
+        <g id="lDraw" fill="none" stroke="#ffd23f" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"></g>
+        <g id="lTrail"></g>
+        <g id="lPl"></g>
+      </svg>
+    </div>
+    <p id="cap" class="cap" aria-live="polite"></p>
+    <div class="transport">
+      <button id="bBack" aria-label="Back to first frame">«</button>
+      <button id="bPrev" aria-label="Previous frame">‹</button>
+      <button id="bPlay" class="pri">Play</button>
+      <button id="bNext" aria-label="Next frame">›</button>
+      <div id="dots" class="dots" aria-label="Frames"></div>
+      <label class="spd" for="spd">Speed
+        <select id="spd"><option value="0.6">Slow</option><option value="1" selected>Normal</option><option value="1.7">Fast</option></select>
+      </label>
+    </div>
+  </section>
+
+  <style>
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px}
+  fieldset.panel{min-inline-size:0}
+  .side h2{font-size:24px;margin-bottom:6px}
+  .lab{display:block;font-size:14px;color:var(--mut);margin:12px 0 6px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .row>button{flex:1 1 auto}
+  select,input,textarea{min-height:44px;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:16px;width:100%}
+  textarea{resize:vertical}
+  .row select,.row input{flex:1 1 150px;width:auto}
+  .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+  .seg [aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1d0c00;font-weight:600}
+  .forms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .hint{color:var(--mut);font-size:14px;margin:10px 0 0}
+  .chk{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:6px}
+  .chk input{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
+  .sq{display:grid;grid-template-columns:8.2em minmax(0,1fr);gap:8px;align-items:center;margin:6px 0}
+  .sq span{font-size:14px;color:var(--mut);white-space:nowrap}
+  .sq i,.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+  .bn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:6px 0}
+  .m{display:grid;grid-template-columns:8.8em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px;margin:7px 0}
+  .m .bar{height:10px;border-radius:5px;background:var(--field);overflow:hidden}
+  .m .bar i{display:block;height:100%;border-radius:5px}
+  .m b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;min-width:3.4em}
+  .m.you span,.m.you b{color:#ffb47f}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut);margin-top:10px}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+  </style>
+  <aside class="side">
+    <div class="panel">
+      <label class="lab" for="play" style="margin-top:0">Play</label>
+      <div class="row" style="margin-top:0"><select id="play"></select><button id="bNew">New play</button></div>
+      <div class="seg" role="group" aria-label="Mode">
+        <button data-m="watch">Watch</button><button data-m="edit">Edit</button><button data-m="pen">Draw</button>
+      </div>
+      <p id="hint" class="hint"></p>
+      <div class="legend"><span><i style="background:#ffd23f"></i>Keeper</span><span><i style="background:#e9f0ff"></i>Backs</span><span><i style="background:#ff7a1a"></i>You</span><span><i style="background:#e8364b"></i>Pacers</span><span><i style="background:#0b1530;border:1px solid #9fb2e0"></i>Opponents</span></div>
+    </div>
+
+    <div class="panel" id="squad">
+      <h2>Squad</h2>
+      <p class="hint" style="margin-top:0">Your starting seven. Change a name to move someone to a different position.</p>
+      <div id="xi"></div>
+      <span class="lab">Bench</span>
+      <div id="bench"></div>
+      <p id="subStat" class="hint">Type a bench player's name, then pick who he comes on for.</p>
+    </div>
+
+    <fieldset class="panel">
+      <h2>Edit this frame</h2>
+      <span class="lab">Snap our team into a shape</span>
+      <div class="forms">
+        <button data-f="base">Base 3-1-2</button><button data-f="lock">Lock 3-2-1</button>
+        <button data-f="middle">Middle 2-2-2</button><button data-f="go">Go 2-1-3</button>
+      </div>
+      <div class="row"><button id="bAdd">Add frame</button><button id="bDel">Delete frame</button><button id="bUndo">Undo</button></div>
+      <label class="lab" for="capEdit">Caption for this frame (type {7} to show that player's name)</label>
+      <textarea id="capEdit" rows="2"></textarea>
+      <label class="chk" for="opp"><input type="checkbox" id="opp" checked> Show opponents</label>
+      <div class="row"><button id="bClear">Clear drawing</button></div>
+      <label class="lab" for="pname">Play name</label>
+      <div class="row" style="margin-top:0"><input id="pname" autocomplete="off"><button id="bSave" class="pri">Save</button></div>
+      <div class="row"><button id="bRm">Delete this saved play</button></div>
+      <p id="stat" class="hint"></p>
+    </fieldset>
+
+    <div class="panel">
+      <h2>Running meter</h2>
+      <p class="hint" style="margin-top:0">How far each player covers in this play, on a 25 × 40 m court.</p>
+      <div id="meter"></div>
+      <p id="msum" class="hint"></p>
+    </div>
+    <p class="hint">The preset plays are examples built for your team. Plays you save stay in this browser.</p>
+  </aside>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const svg=$('#court'),lD=$('#lDraw'),lT=$('#lTrail'),lP=$('#lPl'),app=$('#app');
+const ROLE={1:['Keeper','#ffd23f','#2a2100'],2:['Left back','#e9f0ff','#0b1530'],4:['Centre back','#e9f0ff','#0b1530'],3:['Right back','#e9f0ff','#0b1530'],10:['You','#ff7a1a','#1d0c00'],7:['Pacer','#e8364b','#fff'],9:['Pacer','#e8364b','#fff']};
+const US=['1','2','4','3','10','7','9'],OPP=['a1','a2','a3','a4','a5','a6','a7'];
+const FORM={
+ base:{1:[50,152],2:[22,128],4:[50,132],3:[78,128],10:[50,100],7:[28,74],9:[72,74]},
+ lock:{1:[50,152],2:[22,128],4:[50,132],3:[78,128],10:[36,104],7:[64,104],9:[50,72]},
+ middle:{1:[50,152],2:[28,130],3:[72,130],4:[36,104],10:[64,100],7:[28,66],9:[72,66]},
+ go:{1:[50,150],2:[30,124],3:[70,124],4:[50,46],10:[50,88],7:[16,40],9:[84,40]}};
+const OA={a1:[50,7],a2:[34,50],a3:[66,50],a4:[50,72],a5:[24,98],a6:[76,98],a7:[50,114]};
+const OD={a1:[50,7],a2:[32,28],a3:[68,28],a4:[50,44],a5:[30,56],a6:[70,56],a7:[50,66]};
+const HINT={watch:'Press Play or step with the arrows. White-tipped lines show the next move; the dotted line is the ball.',edit:'Drag players or the ball. Drop the ball on a player to give it to him. Add a frame, then move players again to make the next step.',pen:'Draw runs or notes on this frame with your finger or mouse.'};
+const KEY='futsal-board-plays-v1',RKEY='futsal-board-roster-v1';
+let roster={slots:{1:'Hafee',2:'Zaid',4:'Qamar',3:'Moeed',10:'Hamid',7:'Asad Ifti',9:'Mateen'},bench:['','','']};
+try{const r=JSON.parse(localStorage.getItem(RKEY)||'null');if(r&&r.slots)roster={slots:{...roster.slots,...r.slots},bench:(r.bench||[]).concat(['','','']).slice(0,3)}}catch(e){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NM=id=>(roster.slots[id]||'').trim()||ROLE[id][0];
+const fill=t=>(t||'').replace(/\{(\d+)\}/g,(m,id)=>ROLE[id]?NM(id):m);
+const saveRoster=()=>{try{localStorage.setItem(RKEY,JSON.stringify(roster))}catch(e){}};
+
+function mk(name,start,steps,opp=true){
+  const fr=[{p:{...start.p},b:start.b,c:start.c,d:[]}];
+  steps.forEach(s=>{const pr=fr[fr.length-1];fr.push({p:{...pr.p,...(s.m||{})},b:s.b??pr.b,c:s.c,d:[]})});
+  return {name,frames:fr,opp};
+}
+const PRE=()=>[
+ mk('Counter: win it, find the pacers',{p:{...FORM.base,...OA},b:'a7',c:'They attack. The three backs stay compact, you screen the middle, and {7} and {9} wait on halfway.'},[
+  {m:{4:[50,120],a7:[50,124]},b:'4',c:'{4} steps in and wins it.'},
+  {m:{10:[50,104],7:[34,60],9:[66,60],a5:[28,108],a6:[72,108],a7:[54,126]},b:'10',c:'The first pass goes straight to you. {7} and {9} start running the moment we win it.'},
+  {m:{9:[76,30],7:[32,40],a2:[38,48],a3:[66,42],a4:[54,70]},b:'9',c:'You play the ball into the space behind for {9}. You stay where you are because the pass does the running.'},
+  {m:{9:[70,16],7:[44,14],a3:[62,24],a1:[56,8],a2:[40,32]},b:'9',c:'{9} drives at goal while {7} attacks the far post.'},
+  {m:{a1:[60,6]},b:'7',c:'Square it to {7} for the tap-in.'},
+  {m:{7:[46,8]},b:[47,-1.6],c:'Goal. Check the running meter: {7} and {9} did the work.'}]),
+ mk('Lose it: press and recover',{p:{1:[50,150],2:[22,112],4:[50,96],3:[78,112],10:[44,76],7:[26,30],9:[74,30],...OD},b:'9',c:'We are attacking and {9} has the ball.'},[
+  {m:{a3:[64,36]},b:'a3',c:'We lose it.'},
+  {m:{9:[70,42],7:[40,48],10:[50,82],4:[50,116],2:[30,126],3:[70,126],a6:[80,64],a4:[56,54]},b:'a3',c:'{9} is closest, so he presses at once and {7} blocks the middle. Everyone else drops behind the ball, but you only drop a few metres.'},
+  {m:{a6:[80,86],3:[74,110],a5:[36,82],a7:[56,72]},b:'a6',c:'They go wide. {3} holds his line and doesn\'t dive in.'},
+  {m:{10:[44,88],a5:[32,92]},b:'10',c:'They try to pass inside. You step into the passing lane and intercept it without sprinting.'},
+  {m:{7:[30,36],9:[70,34]},b:'7',c:'Win it, look up and send {7} away. The counter is on.'}]),
+ mk('Beat a high press',{p:{1:[50,152],2:[16,134],4:[50,136],3:[84,134],10:[50,104],7:[24,60],9:[76,60],a1:[50,8],a2:[34,64],a3:[66,64],a4:[50,92],a5:[26,124],a6:[74,124],a7:[50,116]},b:'1',c:'They press high with five players in our half.'},[
+  {m:{9:[78,56],a3:[70,62]},b:'9',c:'Skip the press: {1} throws long to {9}, so their press is now behind the ball.'},
+  {m:{10:[46,96],a4:[60,86],a7:[52,110],7:[28,44]},b:'10',c:'{9} lays it back to you, facing forward.'},
+  {m:{7:[34,26],a2:[40,38],a3:[66,52]},b:'7',c:'You send {7} into space.'},
+  {m:{7:[44,12],9:[64,22],a1:[48,6],a2:[40,24]},b:'7',c:'{7} is one on one with the keeper.'},
+  {b:[53,-1.6],c:'Finish across the keeper.'}]),
+ mk('Switching shapes',{p:{...FORM.base},b:'10',c:'Base 3-1-2 is the starting shape: three backs, you, and {7} and {9} on halfway.'},[
+  {m:FORM.lock,c:'Lock 3-2-1 for protecting a lead: {7} drops next to you and {9} stays up as the outlet.'},
+  {m:FORM.base,c:'Back to Base.'},
+  {m:FORM.middle,c:'Middle 2-2-2 when you are outnumbered in midfield: {4} steps up beside you.'},
+  {m:FORM.go,c:'Go 2-1-3 for chasing a goal: {4} joins the attack and {7} and {9} go wide.'}],false)
+];
+
+let presets=PRE(),custom=[];
+try{custom=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){custom=[]}
+let cur,fi=0,anim=null,playing=false,mode='watch',showOpp=true,undo=[],drag=null,pen=null,timer=null,dirtyFlag=false;
+const clone=o=>JSON.parse(JSON.stringify(o));
+const last=()=>cur.frames.length-1;
+const spd=()=>+$('#spd').value||1;
+const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const ids=()=>US.concat(cur.opp!==false&&showOpp?OPP:[]);
+function ballAt(F,P){P=P||F.p;if(typeof F.b==='string'&&P[F.b])return [P[F.b][0]+2.8,P[F.b][1]-2.8];return Array.isArray(F.b)?F.b:[50,80]}
+
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(custom))}catch(e){}}
+function fillSelect(sel){
+  const s=$('#play');s.textContent='';
+  const g1=document.createElement('optgroup');g1.label='Preset plays';
+  presets.forEach((p,i)=>{const o=new Option(p.name,'p'+i);g1.append(o)});s.append(g1);
+  if(custom.length){const g2=document.createElement('optgroup');g2.label='My plays';custom.forEach((p,i)=>g2.append(new Option(p.name,'c'+i)));s.append(g2)}
+  if(cur&&cur.key==='new'){s.append(new Option(cur.name+' (unsaved)','new'))}
+  s.value=sel||cur?.key||'p0';
+}
+function load(key){
+  stop();
+  const src=key[0]==='p'?PRE()[+key.slice(1)]:custom[+key.slice(1)];
+  if(!src)return;
+  cur=clone(src);cur.key=key;fi=0;undo=[];dirtyFlag=false;
+  cur.frames.forEach(f=>{f.d=f.d||[]});
+  $('#stat').textContent='';
+  paint();ui();meter();
+}
+
+function lineSet(A,B){
+  let h='';
+  ids().forEach(id=>{const a=A.p[id],b=B.p[id];if(!a||!b||dist(a,b)<1.5)return;
+    const col=id[0]==='a'?'#9fb2e0':ROLE[id][1];
+    const k=Math.max(0,1-5/dist(a,b)),ex=a[0]+(b[0]-a[0])*k,ey=a[1]+(b[1]-a[1])*k;
+    h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-opacity=".75" stroke-width=".7" stroke-dasharray="1.6 1.2" marker-end="url(#ah)"/>`});
+  const ba=ballAt(A),bb=ballAt(B);
+  if(dist(ba,bb)>2)h+=`<line x1="${ba[0]}" y1="${ba[1]}" x2="${bb[0]}" y2="${bb[1]}" stroke="#fff" stroke-width=".55" stroke-dasharray=".2 1.4" stroke-linecap="round"/>`;
+  return h;
+}
+function paint(k=1){
+  const F=cur.frames[fi];let P=F.p,B=ballAt(F),trail='';
+  if(anim){const A=cur.frames[anim.from];P={};
+    ids().forEach(id=>{const a=A.p[id]||F.p[id],b=F.p[id]||a;if(a)P[id]=[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]});
+    const ba=ballAt(A),bb=ballAt(F);B=[ba[0]+(bb[0]-ba[0])*k,ba[1]+(bb[1]-ba[1])*k];
+    trail=lineSet(A,F);
+  }else if(fi<last())trail=lineSet(F,cur.frames[fi+1]);
+  lT.innerHTML=trail;
+  lD.innerHTML=(F.d||[]).map(pts=>`<polyline points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>`).join('');
+  let h='';
+  ids().forEach(id=>{const p=P[id];if(!p)return;
+    if(id[0]==='a'){h+=`<g data-id="${id}" transform="translate(${p[0]} ${p[1]})"><ellipse cx=".6" cy="3" rx="3.3" ry="1.1" fill="#000" opacity=".25"/><circle r="3.6" fill="#0b1530" stroke="#9fb2e0" stroke-width=".5"/><circle r="1.1" fill="#9fb2e0" opacity=".7"/></g>`;return}
+    const [,c,t]=ROLE[id],you=id==='10';
+    h+=`<g data-id="${id}" transform="translate(${p[0]} ${p[1]})"><ellipse cx=".7" cy="3.6" rx="3.9" ry="1.3" fill="#000" opacity=".3"/>${you?'<circle r="5.6" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".5"/>':''}<circle r="4.2" fill="${c}" stroke="rgba(0,0,0,.35)" stroke-width=".4"/><path d="M-3 -1.8A3.6 3.6 0 0 1 1.4 -3.3" stroke="#fff" stroke-opacity=".55" stroke-width=".6" fill="none" stroke-linecap="round"/><text y="1.55" text-anchor="middle" font-size="${you?4:4.6}" fill="${t}">${id}</text><text y="8.6" text-anchor="middle" font-size="3.4" fill="#fff" stroke="#0b1530" stroke-width="1.1" paint-order="stroke" stroke-linejoin="round">${esc(NM(id))}</text></g>`});
+  h+=`<g data-id="ball" transform="translate(${B[0]} ${B[1]})"><circle r="1.8" fill="#fff" stroke="#0b1530" stroke-width=".35"/><circle r=".65" fill="#0b1530"/></g>`;
+  lP.innerHTML=h;
+}
+
+function tick(now){
+  if(!anim)return;
+  const k=Math.min(1,(now-anim.t0)/(1300/spd()));
+  paint(ease(k));
+  if(k<1){requestAnimationFrame(tick);return}
+  anim=null;paint();ui();
+  if(playing){if(fi<last())timer=setTimeout(()=>{if(playing)go(fi+1)},550/spd());else{playing=false;ui()}}
+}
+function go(to){
+  if(to<0||to>last())return;
+  if(to===fi+1){anim={from:fi,t0:performance.now()};fi=to;requestAnimationFrame(tick)}
+  else{anim=null;fi=to;paint()}
+  ui();
+}
+function stop(){playing=false;clearTimeout(timer);if(anim){anim=null;cur&&paint()}}
+function play(){
+  if(playing){stop();ui();return}
+  if(cur.frames.length<2)return;
+  playing=true;
+  if(fi>=last()){fi=0;paint();timer=setTimeout(()=>{if(playing)go(1)},400/spd())}else go(fi+1);
+  ui();
+}
+
+function ui(){
+  const F=cur.frames[fi],n=cur.frames.length;
+  $('#cap').textContent=fill(F.c)||(mode==='edit'?'No caption yet. Write one in the Edit panel.':'');
+  $('#bPlay').textContent=playing?'Pause':(fi>=last()&&n>1?'Replay':'Play');
+  $('#bPrev').disabled=fi===0;$('#bBack').disabled=fi===0;$('#bNext').disabled=fi>=last();
+  $('#dots').innerHTML=cur.frames.map((_,i)=>`<button data-i="${i}" class="${i===fi?'on':''}" aria-label="Frame ${i+1}">${i+1}</button>`).join('');
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
+  app.classList.toggle('edit',mode==='edit');app.classList.toggle('pen',mode==='pen');
+  svg.style.touchAction=mode==='watch'?'auto':'none';
+  $('#hint').textContent=HINT[mode];
+  if(document.activeElement!==$('#capEdit'))$('#capEdit').value=F.c||'';
+  if(document.activeElement!==$('#pname'))$('#pname').value=cur.name;
+  $('#bRm').hidden=cur.key[0]!=='c';
+  $('#bUndo').disabled=!undo.length;$('#bDel').disabled=n<2;
+  $('#opp').disabled=cur.opp===false;
+}
+function meter(){
+  const d={};let mx=1;
+  US.forEach(id=>{let s=0;for(let i=1;i<cur.frames.length;i++){const a=cur.frames[i-1].p[id],b=cur.frames[i].p[id];if(a&&b)s+=dist(a,b)*.25}d[id]=s;mx=Math.max(mx,s)});
+  $('#meter').innerHTML=US.map(id=>`<div class="m${id==='10'?' you':''}"><span>${id} ${esc(NM(id))}${id==='10'?' (you)':''}</span><span class="bar"><i style="width:${(d[id]/mx*100).toFixed(1)}%;background:${ROLE[id][1]}"></i></span><b>${Math.round(d[id])} m</b></div>`).join('');
+  const out=US.filter(i=>i!=='1'),avg=out.reduce((s,i)=>s+d[i],0)/out.length;
+  $('#msum').textContent=avg>0?`You run ${Math.round(d['10'])} m, against an outfield average of ${Math.round(avg)} m.`:'Nobody moves yet. Add a frame and drag players to plan a move.';
+}
+function snap(){undo.push(JSON.stringify(cur.frames));if(undo.length>50)undo.shift()}
+function dirty(){dirtyFlag=true;$('#stat').textContent='Unsaved changes. Name the play and press Save to keep it.';meter();ui()}
+function pt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return [Math.max(-6,Math.min(106,q.x)),Math.max(-8,Math.min(168,q.y))]}
+
+svg.addEventListener('pointerdown',e=>{
+  if(mode==='watch')return;
+  stop();
+  const F=cur.frames[fi],g=e.target.closest('[data-id]');
+  if(mode==='edit'&&g){snap();drag=g.dataset.id;svg.setPointerCapture(e.pointerId);e.preventDefault()}
+  else if(mode==='pen'){snap();pen=[pt(e)];F.d.push(pen);svg.setPointerCapture(e.pointerId);e.preventDefault()}
+});
+svg.addEventListener('pointermove',e=>{
+  if(!drag&&!pen)return;
+  const F=cur.frames[fi],p=pt(e);
+  if(drag==='ball')F.b=p;else if(drag)F.p[drag]=p;
+  else{const l=pen[pen.length-1];if(dist(l,p)>.8)pen.push(p)}
+  paint();
+});
+function endPtr(){
+  if(!drag&&!pen)return;
+  const F=cur.frames[fi];
+  if(drag==='ball'){let best=null,bd=7;ids().forEach(id=>{const q=F.p[id];if(!q)return;const dd=dist(q,F.b);if(dd<bd){bd=dd;best=id}});if(best)F.b=best}
+  drag=null;pen=null;paint();dirty();
+}
+svg.addEventListener('pointerup',endPtr);svg.addEventListener('pointercancel',endPtr);
+
+$('#bPlay').onclick=play;
+$('#bNext').onclick=()=>{stop();go(fi+1)};
+$('#bPrev').onclick=()=>{stop();go(fi-1)};
+$('#bBack').onclick=()=>{stop();go(0)};
+$('#dots').onclick=e=>{const b=e.target.closest('[data-i]');if(b){stop();go(+b.dataset.i)}};
+$('#play').onchange=e=>{if(e.target.value!=='new')load(e.target.value)};
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;stop();paint();ui()});
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{stop();snap();const F=cur.frames[fi];Object.entries(FORM[b.dataset.f]).forEach(([id,p])=>F.p[id]=[...p]);if(mode==='watch')mode='edit';paint();dirty()});
+$('#bAdd').onclick=()=>{stop();snap();const c=clone(cur.frames[fi]);c.c='';c.d=[];cur.frames.splice(fi+1,0,c);fi++;if(mode==='watch')mode='edit';paint();dirty();$('#capEdit').focus()};
+$('#bDel').onclick=()=>{if(cur.frames.length<2)return;stop();snap();cur.frames.splice(fi,1);fi=Math.min(fi,last());paint();dirty()};
+$('#bUndo').onclick=()=>{if(!undo.length)return;stop();cur.frames=JSON.parse(undo.pop());fi=Math.min(fi,last());paint();dirty()};
+$('#bClear').onclick=()=>{const F=cur.frames[fi];if(!F.d.length)return;snap();F.d=[];paint();dirty()};
+$('#capEdit').oninput=e=>{cur.frames[fi].c=e.target.value;$('#cap').textContent=fill(e.target.value);dirtyFlag=true;$('#stat').textContent='Unsaved changes. Name the play and press Save to keep it.'};
+$('#opp').onchange=e=>{showOpp=e.target.checked;paint();meter()};
+$('#spd').onchange=()=>{};
+$('#bNew').onclick=()=>{
+  stop();
+  cur={name:'New play',frames:[{p:{...clone(FORM.base),...clone(OA)},b:'10',c:'Starting positions. Drag players, then add a frame for the next step.',d:[]}],opp:true,key:'new'};
+  fi=0;undo=[];mode='edit';fillSelect('new');paint();ui();meter();
+  $('#stat').textContent='New play started. Give it a name and press Save when you are done.';
+};
+$('#bSave').onclick=()=>{
+  const name=($('#pname').value||'').trim()||cur.name||'My play';
+  const data={name,frames:clone(cur.frames),opp:cur.opp!==false};
+  if(cur.key[0]==='c')custom[+cur.key.slice(1)]=data;else{custom.push(data);cur.key='c'+(custom.length-1)}
+  cur.name=name;persist();fillSelect(cur.key);dirtyFlag=false;
+  $('#stat').textContent=`Saved "${name}" in this browser.`;ui();
+};
+$('#bRm').onclick=()=>{
+  if(cur.key[0]!=='c')return;
+  const b=$('#bRm');
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to delete';setTimeout(()=>{b.dataset.sure='';b.textContent='Delete this saved play'},3000);return}
+  custom.splice(+cur.key.slice(1),1);persist();b.dataset.sure='';b.textContent='Delete this saved play';
+  fillSelect('p0');load('p0');$('#stat').textContent='Play deleted.';
+};
+document.addEventListener('keydown',e=>{
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key===' '){e.preventDefault();play()}
+  else if(e.key==='ArrowRight'){stop();go(fi+1)}
+  else if(e.key==='ArrowLeft'){stop();go(fi-1)}
+});
+
+function renderSquad(){
+  $('#xi').innerHTML=US.map(id=>`<label class="sq" for="n${id}"><span><i style="background:${ROLE[id][1]}"></i>${id} ${ROLE[id][0]}</span><input id="n${id}" data-s="${id}" autocomplete="off" value="${esc(roster.slots[id]||'')}"></label>`).join('');
+  $('#bench').innerHTML=[0,1,2].map(i=>`<div class="bn"><input id="bp${i}" data-b="${i}" autocomplete="off" aria-label="Bench player ${i+1}" placeholder="Bench player ${i+1}" value="${esc(roster.bench[i]||'')}"><select id="sw${i}" data-w="${i}" aria-label="Bring bench player ${i+1} on"><option value="">Sub on for</option>${US.map(id=>`<option value="${id}">${esc(NM(id))} (${ROLE[id][0]})</option>`).join('')}</select></div>`).join('');
+}
+const refresh=()=>{paint();meter();ui()};
+$('#squad').addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.s){roster.slots[t.dataset.s]=t.value;saveRoster();refresh()}
+  else if(t.dataset.b){roster.bench[+t.dataset.b]=t.value;saveRoster()}
+});
+$('#squad').addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.s){renderSquad();return}
+  if(!t.dataset.w)return;
+  const i=+t.dataset.w,id=t.value,inName=(roster.bench[i]||'').trim();
+  if(!id)return;
+  if(!inName){$('#subStat').textContent='Type the bench player\'s name first.';t.value='';return}
+  const off=NM(id);
+  roster.slots[id]=inName;roster.bench[i]=off;saveRoster();renderSquad();refresh();
+  $('#subStat').textContent=`${inName} comes on for ${off} at ${ROLE[id][0].toLowerCase()}. ${off} moves to the bench.`;
+});
+
+renderSquad();
+cur={key:'p0'};fillSelect('p0');load('p0');
+}
+</script>
+</body>
+</html>
